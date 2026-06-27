@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel Admin — Curso de Idiomas</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f4f0; color: #1a1916; }
+
+  /* LOGIN OVERLAY */
+  #login-screen {
+    position: fixed; inset: 0;
+    background: linear-gradient(135deg, #1e3a8a 0%, #6b2d3e 100%);
+    display: flex; align-items: center; justify-content: center; z-index: 999;
+  }
+  .login-card {
+    background: #fff; border-radius: 16px; padding: 2rem;
+    width: 100%; max-width: 380px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.3);
+  }
+  .login-card h2 { font-size: 20px; margin-bottom: .3rem; }
+  .login-card p  { font-size: 13px; color: #7a7870; margin-bottom: 1.25rem; }
+  .form-group { margin-bottom: .85rem; }
+  label { font-size: 12px; font-weight: 600; color: #5c3d2e; display: block; margin-bottom: 4px; }
+  input[type=text], input[type=password] {
+    width: 100%; padding: 9px 11px; border: 1.5px solid #e2e0d8;
+    border-radius: 8px; font-size: 13.5px; background: #faf9f7; color: #1a1916;
+  }
+  input:focus { outline: none; border-color: #a0526a; }
+  .btn-primary {
+    width: 100%; padding: 10px; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    background: linear-gradient(135deg, #a0526a, #6b2d3e); color: #fff;
+  }
+  .btn-primary:hover { opacity: .9; }
+  .err { color: #dc2626; font-size: 12px; margin-top: 8px; text-align: center; }
+
+  /* ADMIN UI */
+  #admin-ui { display: none; }
+  header {
+    background: #fff; border-bottom: 1px solid #e2e0d8;
+    padding: .85rem 1.5rem; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { font-size: 17px; font-weight: 700; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .badge-admin { background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
+  .btn-sm {
+    padding: 6px 12px; border: 1px solid #e2e0d8; border-radius: 7px;
+    background: #fff; font-size: 12px; font-weight: 600; cursor: pointer; color: #1a1916;
+  }
+  .btn-sm:hover { background: #f0efe9; }
+
+  main { max-width: 860px; margin: 0 auto; padding: 1.25rem 1rem; }
+
+  /* STATS */
+  .stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1.25rem; }
+  .stat-card { background: #fff; border: 1px solid #e2e0d8; border-radius: 12px; padding: .9rem 1rem; }
+  .stat-label { font-size: 11px; color: #7a7870; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+  .stat-val { font-size: 28px; font-weight: 700; margin-top: 3px; }
+
+  /* TOOLBAR */
+  .toolbar { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .search-input {
+    flex: 1; min-width: 180px; padding: 8px 12px; border: 1px solid #e2e0d8;
+    border-radius: 8px; font-size: 13px; background: #fff;
+  }
+  .btn-rose {
+    padding: 8px 14px; border: none; border-radius: 8px;
+    background: #a0526a; color: #fff; font-size: 13px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn-rose:hover { background: #8b3a52; }
+
+  /* TABLE */
+  .table-wrap { background: #fff; border: 1px solid #e2e0d8; border-radius: 12px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #a0526a; color: #fff; font-size: 11px; font-weight: 700;
+       text-transform: uppercase; letter-spacing: .4px; padding: 10px 12px; text-align: left; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f0efe9; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: #faf9f7; }
+  tr:hover td { background: #fdf0f3; }
+  .tag { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 8px; display: inline-block; }
+  .tag-admin  { background: #fef3c7; color: #92400e; }
+  .tag-active { background: #d1fae5; color: #065f46; }
+  .tag-off    { background: #fee2e2; color: #991b1b; }
+
+  .action-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+  .act { padding: 4px 9px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1px solid; }
+  .act-reset  { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+  .act-toggle { background: #f0fdf4; color: #16a34a; border-color: #bbf7d0; }
+  .act-off    { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+  .act-del    { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+  .act-prog   { background: #fdf4ff; color: #7e22ce; border-color: #e9d5ff; }
+  .act:hover  { opacity: .8; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200; padding: 1rem;
+  }
+  .modal {
+    background: #fff; border-radius: 14px; padding: 1.5rem;
+    width: 100%; max-width: 420px; box-shadow: 0 10px 40px rgba(0,0,0,.2);
+  }
+  .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 1rem; }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.25rem; }
+  .btn-cancel { padding: 8px 16px; border: 1px solid #e2e0d8; border-radius: 8px; background: #fff; font-size: 13px; cursor: pointer; }
+  .btn-confirm { padding: 8px 16px; border: none; border-radius: 8px; background: #a0526a; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+  /* PROGRESS DETAIL */
+  .prog-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .prog-card { background: #faf9f7; border: 1px solid #e2e0d8; border-radius: 10px; padding: .75rem; }
+  .prog-card h4 { font-size: 12px; font-weight: 700; color: #7a7870; margin-bottom: 6px; text-transform: uppercase; }
+  .prog-row { display: flex; justify-content: space-between; font-size: 13px; padding: 2px 0; }
+  .prog-val { font-weight: 600; }
+
+  .empty { text-align: center; padding: 2.5rem; color: #7a7870; font-size: 14px; }
+  .toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: #1a1916; color: #fff; padding: 10px 16px;
+    border-radius: 10px; font-size: 13px; z-index: 999;
+    transform: translateY(80px); transition: transform .25s;
+  }
+  .toast.show { transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-card">
+    <h2>🔐 Painel Admin</h2>
+    <p>Acesso restrito a administradores</p>
+    <div class="form-group"><label>Usuário admin</label><input type="text" id="a-user" placeholder="admin" /></div>
+    <div class="form-group"><label>Senha</label><input type="password" id="a-pass" placeholder="••••••" /></div>
+    <div class="form-group"><label>Chave de administrador</label><input type="password" id="a-key" placeholder="chave secreta" /></div>
+    <button class="btn-primary" onclick="adminLogin()">Acessar painel</button>
+    <div class="err" id="a-err"></div>
+    <div style="margin-top:1rem;text-align:center;font-size:12px;color:#7a7870">
+      <a href="/" style="color:#a0526a;font-weight:600">← Voltar para o app</a>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN UI -->
+<div id="admin-ui">
+  <header>
+    <h1>📚 Admin — Curso de Idiomas</h1>
+    <div class="header-right">
+      <span class="badge-admin">ADMIN</span>
+      <button class="btn-sm" onclick="adminLogout()">Sair</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Total de usuários</div><div class="stat-val" id="stat-total">—</div></div>
+      <div class="stat-card"><div class="stat-label">Contas ativas</div><div class="stat-val" id="stat-active">—</div></div>
+      <div class="stat-card"><div class="stat-label">Administradores</div><div class="stat-val" id="stat-admins">—</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input class="search-input" type="text" id="search" placeholder="Buscar por nome ou usuário…" oninput="renderTable()" />
+      <button class="btn-rose" onclick="openCreateModal()">+ Criar usuário</button>
+      <button class="btn-sm" onclick="loadUsers()">↻ Atualizar</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Usuário</th>
+            <th>Status</th>
+            <th>Inglês</th>
+            <th>Espanhol</th>
+            <th>Criado em</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="users-tbody">
+          <tr><td colspan="7" class="empty">Carregando…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- MODALS -->
+<div id="modal-overlay" class="modal-overlay" style="display:none" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h3 id="modal-title">Modal</h3>
+    <div id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-confirm" id="modal-confirm" onclick="modalConfirm()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let users = [];
+let modalAction = null;
+
+// ── LOGIN ──────────────────────────────────────────────────────────────────
+async function adminLogin() {
+  const username = document.getElementById('a-user').value.trim();
+  const password = document.getElementById('a-pass').value;
+  const adminKey = document.getElementById('a-key').value;
+  document.getElementById('a-err').textContent = '';
+  try {
+    const r = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username, password, adminKey})
+    });
+    const d = await r.json();
+    if (!r.ok) { document.getElementById('a-err').textContent = d.error; return; }
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('admin-ui').style.display = '';
+    loadUsers();
+  } catch { document.getElementById('a-err').textContent = 'Erro de conexão.'; }
+}
+
+async function adminLogout() {
+  document.getElementById('login-screen').style.display = '';
+  document.getElementById('admin-ui').style.display = 'none';
+}
+
+['a-user','a-pass','a-key'].forEach(id =>
+  document.getElementById(id).addEventListener('keydown', e => e.key === 'Enter' && adminLogin())
+);
+
+// ── USERS ──────────────────────────────────────────────────────────────────
+async function loadUsers() {
+  try {
+    const r = await fetch('/api/admin/users');
+    if (r.status === 401) { adminLogout(); return; }
+    users = await r.json();
+    updateStats();
+    renderTable();
+  } catch { toast('Erro ao carregar usuários'); }
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent  = users.length;
+  document.getElementById('stat-active').textContent = users.filter(u => u.active).length;
+  document.getElementById('stat-admins').textContent = users.filter(u => u.isAdmin).length;
+}
+
+function renderTable() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const filtered = users.filter(u =>
+    u.name.toLowerCase().includes(q) || u.username.toLowerCase().includes(q)
+  );
+  const tbody = document.getElementById('users-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">Nenhum usuário encontrado.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(u => `
+    <tr>
+      <td><strong>${u.name}</strong>${u.isAdmin ? ' <span class="tag tag-admin">Admin</span>' : ''}</td>
+      <td style="color:#7a7870">@${u.username}</td>
+      <td><span class="tag ${u.active ? 'tag-active' : 'tag-off'}">${u.active ? 'Ativo' : 'Inativo'}</span></td>
+      <td>${u.progress.enLessons}/15 lições · ${u.progress.enDays}d</td>
+      <td>${u.progress.esLessons}/15 lições · ${u.progress.esDays}d</td>
+      <td style="color:#7a7870;font-size:12px">${new Date(u.createdAt).toLocaleDateString('pt-BR')}</td>
+      <td>
+        <div class="action-btns">
+          <button class="act act-reset"  onclick="openResetModal('${u.id}','${u.name}')">Resetar senha</button>
+          <button class="act ${u.active ? 'act-off' : 'act-toggle'}" onclick="toggleActive('${u.id}')">${u.active ? 'Desativar' : 'Ativar'}</button>
+          <button class="act act-prog"   onclick="openProgressModal('${u.id}','${u.name}')">Progresso</button>
+          <button class="act act-del"    onclick="openDeleteModal('${u.id}','${u.name}')">Excluir</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ── MODALS ─────────────────────────────────────────────────────────────────
+function openModal(title, bodyHTML, confirmLabel, action) {
+  document.getElementById('modal-title').textContent   = title;
+  document.getElementById('modal-body').innerHTML       = bodyHTML;
+  document.getElementById('modal-confirm').textContent = confirmLabel;
+  document.getElementById('modal-confirm').style.display = '';
+  document.getElementById('modal-overlay').style.display = '';
+  modalAction = action;
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modal-overlay')) return;
+  document.getElementById('modal-overlay').style.display = 'none';
+  modalAction = null;
+}
+
+async function modalConfirm() {
+  if (modalAction) await modalAction();
+}
+
+// RESET PASSWORD
+function openResetModal(id, name) {
+  openModal(
+    `Resetar senha — ${name}`,
+    `<div class="form-group"><label>Nova senha (mín. 6 caracteres)</label>
+     <input type="password" id="new-pass" placeholder="Nova senha" style="width:100%;padding:9px 11px;border:1.5px solid #e2e0d8;border-radius:8px;font-size:13.5px" />
+     </div>
+     <div class="form-group"><label>Confirmar nova senha</label>
+     <input type="password" id="new-pass2" placeholder="Confirmar" style="width:100%;padding:9px 11px;border:1.5px solid #e2e0d8;border-radius:8px;font-size:13.5px" />
+     </div>`,
+    'Salvar nova senha',
+    async () => {
+      const p1 = document.getElementById('new-pass').value;
+      const p2 = document.getElementById('new-pass2').value;
+      if (p1.length < 6) return toast('Senha deve ter pelo menos 6 caracteres', 'err');
+      if (p1 !== p2)     return toast('Senhas não coincidem', 'err');
+      const r = await fetch(`/api/admin/users/${id}/reset-password`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({password: p1})
+      });
+      if (r.ok) { toast('Senha resetada com sucesso!'); closeModal(); }
+      else toast('Erro ao resetar senha', 'err');
+    }
+  );
+}
+
+// TOGGLE ACTIVE
+async function toggleActive(id) {
+  const r = await fetch(`/api/admin/users/${id}/toggle-active`, { method: 'POST' });
+  if (r.ok) { await loadUsers(); toast('Status atualizado!'); }
+  else toast('Erro ao atualizar status', 'err');
+}
+
+// DELETE
+function openDeleteModal(id, name) {
+  openModal(
+    `Excluir usuário`,
+    `<p style="font-size:14px;color:#1a1916">Tem certeza que deseja excluir <strong>${name}</strong>?<br><span style="color:#dc2626;font-size:13px">Esta ação não pode ser desfeita e apagará todo o progresso.</span></p>`,
+    'Excluir',
+    async () => {
+      const r = await fetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+      if (r.ok) { await loadUsers(); toast('Usuário excluído.'); closeModal(); }
+      else toast('Erro ao excluir', 'err');
+    }
+  );
+  document.getElementById('modal-confirm').style.background = '#dc2626';
+}
+
+// PROGRESS
+async function openProgressModal(id, name) {
+  document.getElementById('modal-confirm').style.display = 'none';
+  openModal(`Progresso — ${name}`, '<p style="color:#7a7870;font-size:13px">Carregando…</p>', '', null);
+  try {
+    const r = await fetch(`/api/admin/users/${id}/progress`);
+    const d = await r.json();
+    const prog = d.progress || {};
+    const enT = Object.keys(prog.en?.tasks || {}).length;
+    const esT = Object.keys(prog.es?.tasks || {}).length;
+    const enD = Object.keys(prog.en?.studied || {}).length;
+    const esD = Object.keys(prog.es?.studied || {}).length;
+    const enDone = Object.values(prog.en?.tasks || {}).filter(t => Object.values(t).every(Boolean)).length;
+    const esDone = Object.values(prog.es?.tasks || {}).filter(t => Object.values(t).every(Boolean)).length;
+    document.getElementById('modal-body').innerHTML = `
+      <div class="prog-grid">
+        <div class="prog-card">
+          <h4>🇺🇸 Inglês</h4>
+          <div class="prog-row"><span>Lições concluídas</span><span class="prog-val">${enDone}/15</span></div>
+          <div class="prog-row"><span>Dias estudados</span><span class="prog-val">${enD}</span></div>
+          <div class="prog-row"><span>Progresso</span><span class="prog-val">${Math.round(enDone/15*100)}%</span></div>
+        </div>
+        <div class="prog-card">
+          <h4>🇪🇸 Espanhol</h4>
+          <div class="prog-row"><span>Lições concluídas</span><span class="prog-val">${esDone}/15</span></div>
+          <div class="prog-row"><span>Dias estudados</span><span class="prog-val">${esD}</span></div>
+          <div class="prog-row"><span>Progresso</span><span class="prog-val">${Math.round(esDone/15*100)}%</span></div>
+        </div>
+      </div>
+      <p style="font-size:12px;color:#7a7870;margin-top:.75rem">Progresso salvo no servidor. Atualizado em tempo real.</p>
+    `;
+  } catch { document.getElementById('modal-body').innerHTML = '<p style="color:#dc2626">Erro ao carregar progresso.</p>'; }
+}
+
+// CREATE USER
+function openCreateModal() {
+  openModal(
+    'Criar novo usuário',
+    `<div class="form-group"><label>Nome completo</label>
+     <input type="text" id="c-name" placeholder="Maria Silva" style="width:100%;padding:9px 11px;border:1.5px solid #e2e0d8;border-radius:8px;font-size:13.5px" /></div>
+     <div class="form-group"><label>Usuário (sem espaços)</label>
+     <input type="text" id="c-user" placeholder="maria_silva" style="width:100%;padding:9px 11px;border:1.5px solid #e2e0d8;border-radius:8px;font-size:13.5px" /></div>
+     <div class="form-group"><label>Senha inicial</label>
+     <input type="password" id="c-pass" placeholder="mínimo 6 caracteres" style="width:100%;padding:9px 11px;border:1.5px solid #e2e0d8;border-radius:8px;font-size:13.5px" /></div>
+     <div class="form-group" style="display:flex;align-items:center;gap:8px;margin-top:.5rem">
+       <input type="checkbox" id="c-admin" style="width:16px;height:16px" />
+       <label for="c-admin" style="margin:0;font-size:13px;color:#1a1916;font-weight:500">Este usuário é administrador</label>
+     </div>`,
+    'Criar usuário',
+    async () => {
+      const name     = document.getElementById('c-name').value.trim();
+      const username = document.getElementById('c-user').value.trim();
+      const password = document.getElementById('c-pass').value;
+      const isAdmin  = document.getElementById('c-admin').checked;
+      if (!name || !username || !password) return toast('Preencha todos os campos', 'err');
+      if (password.length < 6) return toast('Senha deve ter pelo menos 6 caracteres', 'err');
+      const r = await fetch('/api/admin/users', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({name, username, password, isAdmin})
+      });
+      const d = await r.json();
+      if (r.ok) { await loadUsers(); toast('Usuário criado com sucesso!'); closeModal(); }
+      else toast(d.error || 'Erro ao criar usuário', 'err');
+    }
+  );
+}
+
+// ── TOAST ──────────────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.background = type === 'err' ? '#dc2626' : '#1a1916';
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>

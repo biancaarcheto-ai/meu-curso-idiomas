@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Curso de Idiomas — Entrar</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #1e3a8a 0%, #6b2d3e 100%);
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 1rem;
+  }
+  .card {
+    background: #fff; border-radius: 16px;
+    padding: 2rem 2rem 1.75rem;
+    width: 100%; max-width: 400px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  }
+  .logo { text-align: center; margin-bottom: 1.5rem; }
+  .logo h1 { font-size: 22px; font-weight: 700; color: #1a1916; }
+  .logo p  { font-size: 13px; color: #7a7870; margin-top: 4px; }
+  .tabs { display: flex; background: #f0efe9; border-radius: 10px; padding: 3px; margin-bottom: 1.5rem; }
+  .tab {
+    flex: 1; padding: 8px; border: none; border-radius: 8px;
+    background: none; font-size: 14px; font-weight: 600;
+    cursor: pointer; color: #7a7870; transition: all .15s;
+  }
+  .tab.active { background: #fff; color: #1a1916; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .form-group { margin-bottom: 1rem; }
+  label { font-size: 12px; font-weight: 600; color: #5c3d2e; display: block; margin-bottom: 5px; }
+  input {
+    width: 100%; padding: 10px 12px; border: 1.5px solid #e2e0d8;
+    border-radius: 8px; font-size: 14px; transition: border .15s;
+    color: #1a1916; background: #faf9f7;
+  }
+  input:focus { outline: none; border-color: #a0526a; background: #fff; }
+  .btn {
+    width: 100%; padding: 11px; border: none; border-radius: 8px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    background: linear-gradient(135deg, #a0526a, #6b2d3e);
+    color: #fff; margin-top: .5rem; transition: opacity .15s;
+  }
+  .btn:hover { opacity: .9; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .error {
+    background: #fee2e2; border: 1px solid #fca5a5;
+    color: #991b1b; font-size: 13px; padding: 9px 12px;
+    border-radius: 8px; margin-bottom: 1rem; display: none;
+  }
+  .success {
+    background: #d1fae5; border: 1px solid #6ee7b7;
+    color: #065f46; font-size: 13px; padding: 9px 12px;
+    border-radius: 8px; margin-bottom: 1rem; display: none;
+  }
+  .footer-link { text-align: center; margin-top: 1.25rem; font-size: 12px; color: #7a7870; }
+  .footer-link a { color: #a0526a; text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <h1>📚 Meu Curso de Idiomas</h1>
+    <p>Inglês e Espanhol — A1 ao B2</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('login')" id="tab-login">Entrar</button>
+    <button class="tab" onclick="showTab('register')" id="tab-register">Criar conta</button>
+  </div>
+
+  <div id="error-msg"  class="error"></div>
+  <div id="success-msg" class="success"></div>
+
+  <!-- LOGIN -->
+  <div id="form-login">
+    <div class="form-group">
+      <label>Usuário</label>
+      <input type="text" id="login-user" placeholder="seu_usuario" autocomplete="username" />
+    </div>
+    <div class="form-group">
+      <label>Senha</label>
+      <input type="password" id="login-pass" placeholder="••••••" autocomplete="current-password" />
+    </div>
+    <button class="btn" id="btn-login" onclick="doLogin()">Entrar</button>
+  </div>
+
+  <!-- REGISTER -->
+  <div id="form-register" style="display:none">
+    <div class="form-group">
+      <label>Seu nome</label>
+      <input type="text" id="reg-name" placeholder="Maria Silva" />
+    </div>
+    <div class="form-group">
+      <label>Usuário (sem espaços)</label>
+      <input type="text" id="reg-user" placeholder="maria_silva" autocomplete="username" />
+    </div>
+    <div class="form-group">
+      <label>Senha (mínimo 6 caracteres)</label>
+      <input type="password" id="reg-pass" placeholder="••••••" autocomplete="new-password" />
+    </div>
+    <div class="form-group">
+      <label>Confirmar senha</label>
+      <input type="password" id="reg-pass2" placeholder="••••••" autocomplete="new-password" />
+    </div>
+    <button class="btn" id="btn-register" onclick="doRegister()">Criar conta</button>
+  </div>
+
+  <div class="footer-link">
+    <a href="/admin.html">Painel administrativo</a>
+  </div>
+</div>
+
+<script>
+function showTab(tab) {
+  document.getElementById('form-login').style.display    = tab === 'login'    ? '' : 'none';
+  document.getElementById('form-register').style.display = tab === 'register' ? '' : 'none';
+  document.getElementById('tab-login').className    = 'tab' + (tab === 'login'    ? ' active' : '');
+  document.getElementById('tab-register').className = 'tab' + (tab === 'register' ? ' active' : '');
+  hideMessages();
+}
+
+function showError(msg)   { const el = document.getElementById('error-msg');   el.textContent = msg; el.style.display = ''; document.getElementById('success-msg').style.display = 'none'; }
+function showSuccess(msg) { const el = document.getElementById('success-msg'); el.textContent = msg; el.style.display = ''; document.getElementById('error-msg').style.display   = 'none'; }
+function hideMessages()   { document.getElementById('error-msg').style.display = 'none'; document.getElementById('success-msg').style.display = 'none'; }
+
+// Enter key
+['login-user','login-pass'].forEach(id => document.getElementById(id).addEventListener('keydown', e => e.key === 'Enter' && doLogin()));
+['reg-name','reg-user','reg-pass','reg-pass2'].forEach(id => document.getElementById(id).addEventListener('keydown', e => e.key === 'Enter' && doRegister()));
+
+async function doLogin() {
+  const username = document.getElementById('login-user').value.trim();
+  const password = document.getElementById('login-pass').value;
+  if (!username || !password) return showError('Preencha usuário e senha.');
+  const btn = document.getElementById('btn-login');
+  btn.disabled = true; btn.textContent = 'Entrando…';
+  try {
+    const r = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await r.json();
+    if (!r.ok) { showError(data.error || 'Erro ao entrar.'); return; }
+    window.location.href = '/app.html';
+  } catch { showError('Erro de conexão. Tente novamente.'); }
+  finally { btn.disabled = false; btn.textContent = 'Entrar'; }
+}
+
+async function doRegister() {
+  const name     = document.getElementById('reg-name').value.trim();
+  const username = document.getElementById('reg-user').value.trim();
+  const password = document.getElementById('reg-pass').value;
+  const pass2    = document.getElementById('reg-pass2').value;
+  if (!name || !username || !password) return showError('Preencha todos os campos.');
+  if (password !== pass2) return showError('As senhas não coincidem.');
+  if (password.length < 6) return showError('Senha deve ter pelo menos 6 caracteres.');
+  if (/\s/.test(username)) return showError('Usuário não pode ter espaços.');
+  const btn = document.getElementById('btn-register');
+  btn.disabled = true; btn.textContent = 'Criando…';
+  try {
+    const r = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, username, password })
+    });
+    const data = await r.json();
+    if (!r.ok) { showError(data.error || 'Erro ao criar conta.'); return; }
+    showSuccess('Conta criada! Redirecionando…');
+    setTimeout(() => window.location.href = '/app.html', 1000);
+  } catch { showError('Erro de conexão. Tente novamente.'); }
+  finally { btn.disabled = false; btn.textContent = 'Criar conta'; }
+}
+
+// Se já autenticado, redirecionar
+fetch('/api/auth/me').then(r => { if (r.ok) window.location.href = '/app.html'; }).catch(() => {});
+</script>
+</body>
+</html>

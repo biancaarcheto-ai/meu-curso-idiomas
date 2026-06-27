@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Curso de Idiomas</title>
+<style>
+  :root {
+    --bg:#f5f4f0;--surface:#fff;--surface2:#f0efe9;--border:#e2e0d8;
+    --text:#1a1916;--muted:#7a7870;
+    --en:#2563eb;--en-bg:#eff6ff;--en-bd:#bfdbfe;
+    --es:#047857;--es-bg:#ecfdf5;--es-bd:#a7f3d0;
+    --radius:12px;--shadow:0 1px 4px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;padding-bottom:2rem;}
+
+  /* loading */
+  #loading{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:999;font-size:15px;color:var(--muted);}
+
+  header{background:var(--surface);border-bottom:1px solid var(--border);padding:.85rem 1.25rem;position:sticky;top:0;z-index:100;}
+  .hdr-row{max-width:480px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;}
+  .logo{font-size:16px;font-weight:700;}
+  .hdr-right{display:flex;align-items:center;gap:8px;}
+  .user-chip{font-size:12px;color:var(--muted);font-weight:500;}
+  .streak-chip{background:#fff7ed;border:1px solid #fed7aa;color:#c2410c;font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;}
+  .logout-btn{font-size:12px;color:var(--muted);background:none;border:1px solid var(--border);border-radius:6px;padding:3px 8px;cursor:pointer;}
+  .logout-btn:hover{background:var(--surface2);}
+
+  .container{max-width:480px;margin:0 auto;padding:1.1rem 1rem 0;}
+
+  .lang-toggle{display:flex;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:3px;margin-bottom:1.1rem;}
+  .lang-btn{flex:1;padding:8px 0;border:none;border-radius:8px;background:none;font-size:14px;font-weight:600;cursor:pointer;color:var(--muted);transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px;}
+  .lang-btn.active-en{background:var(--en-bg);color:var(--en);box-shadow:0 1px 3px rgba(0,0,0,.1);}
+  .lang-btn.active-es{background:var(--es-bg);color:var(--es);box-shadow:0 1px 3px rgba(0,0,0,.1);}
+
+  .status-bar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:.75rem 1rem;margin-bottom:.9rem;display:flex;align-items:center;gap:10px;}
+  .status-icon{font-size:22px;}
+  .status-label{font-size:12px;color:var(--muted);}
+  .status-val{font-size:14px;font-weight:600;}
+  .status-pct{margin-left:auto;font-size:13px;font-weight:600;color:var(--muted);}
+  .prog-bar{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:4px;}
+  .prog-fill-en{height:100%;background:var(--en);border-radius:3px;transition:width .4s;}
+  .prog-fill-es{height:100%;background:var(--es);border-radius:3px;transition:width .4s;}
+
+  .lesson-nav{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:.7rem 1rem;margin-bottom:.9rem;display:flex;align-items:center;gap:8px;}
+  .nav-info{flex:1;text-align:center;}
+  .nav-lesson-num{font-size:13px;font-weight:600;}
+  .nav-lesson-sub{font-size:11px;color:var(--muted);}
+  .nav-btn{width:36px;height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .15s;color:var(--text);flex-shrink:0;}
+  .nav-btn:hover{background:var(--border);}
+  .nav-btn:disabled{opacity:.35;cursor:not-allowed;}
+  .nav-current-en{background:var(--en-bg)!important;border-color:var(--en-bd)!important;color:var(--en)!important;font-size:11px!important;font-weight:700!important;width:auto!important;padding:0 10px!important;}
+  .nav-current-es{background:var(--es-bg)!important;border-color:var(--es-bd)!important;color:var(--es)!important;font-size:11px!important;font-weight:700!important;width:auto!important;padding:0 10px!important;}
+
+  .today-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:.9rem;}
+  .today-hdr{padding:.9rem 1.1rem .7rem;border-bottom:1px solid var(--border);}
+  .today-eyebrow{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:3px;}
+  .today-title{font-size:18px;font-weight:700;margin-bottom:2px;}
+  .today-meta{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;margin-top:5px;}
+  .level-badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;border:1px solid;}
+  .level-en{background:var(--en-bg);color:var(--en);border-color:var(--en-bd);}
+  .level-es{background:var(--es-bg);color:var(--es);border-color:var(--es-bd);}
+
+  .tasks-list{padding:.6rem 1.1rem;}
+  .task-row{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer;}
+  .task-row:last-child{border-bottom:none;}
+  .task-check{width:21px;height:21px;border:2px solid var(--border);border-radius:6px;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:12px;transition:all .15s;}
+  .task-check.done-en{background:var(--en);border-color:var(--en);color:#fff;}
+  .task-check.done-es{background:var(--es);border-color:var(--es);color:#fff;}
+  .task-info{flex:1;}
+  .task-name{font-size:13.5px;font-weight:500;line-height:1.35;}
+  .task-name.struck{text-decoration:line-through;color:var(--muted);}
+  .task-type{font-size:11px;color:var(--muted);margin-top:1px;}
+  .open-link{font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;text-decoration:none;flex-shrink:0;margin-top:1px;}
+  .open-link:hover{opacity:.8;}
+  .link-en{color:var(--en);background:var(--en-bg);border:1px solid var(--en-bd);}
+  .link-es{color:var(--es);background:var(--es-bg);border:1px solid var(--es-bd);}
+
+  .all-done{text-align:center;padding:1.5rem;}
+  .all-done .emoji{font-size:32px;}
+  .all-done p{font-size:13px;color:var(--muted);margin-top:6px;}
+
+  .week-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:.75rem 1rem;margin-bottom:.9rem;}
+  .week-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:8px;}
+  .week-strip{display:flex;gap:5px;}
+  .wday{flex:1;aspect-ratio:1;border-radius:8px;border:1px solid var(--border);background:var(--surface2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;}
+  .wday-name{font-size:9px;color:var(--muted);font-weight:600;text-transform:uppercase;}
+  .wday-num{font-size:12px;font-weight:700;}
+  .wday.studied-en{background:var(--en);border-color:var(--en);}
+  .wday.studied-en .wday-name,.wday.studied-en .wday-num{color:#fff;}
+  .wday.studied-es{background:var(--es);border-color:var(--es);}
+  .wday.studied-es .wday-name,.wday.studied-es .wday-num{color:#fff;}
+  .wday.today-en{border-color:var(--en);border-width:2px;}
+  .wday.today-es{border-color:var(--es);border-width:2px;}
+  .wday.skipped{background:#fef2f2;border-color:#fca5a5;}
+  .wday.skipped .wday-num{color:#dc2626;}
+
+  .collapsible{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:.9rem;}
+  .coll-hdr{padding:.65rem 1rem;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);}
+  .coll-body{display:none;}
+  .coll-body.open{display:block;}
+
+  .upcoming-item{padding:.6rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;cursor:pointer;}
+  .upcoming-item:last-child{border-bottom:none;}
+  .upcoming-item:hover{background:var(--surface2);}
+  .upc-num{font-size:11px;font-weight:700;color:var(--muted);width:50px;flex-shrink:0;}
+  .upc-name{font-size:13px;flex:1;}
+
+  .res-item{padding:.6rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .res-item:last-child{border-bottom:none;}
+  .res-name{font-size:13px;font-weight:500;}
+  .res-desc{font-size:11px;color:var(--muted);margin-top:1px;}
+  .res-btn{font-size:11px;font-weight:600;padding:4px 9px;border-radius:7px;text-decoration:none;flex-shrink:0;}
+
+  .footer{text-align:center;font-size:11px;color:var(--muted);padding:1.5rem 1rem 0;}
+  .hidden{display:none!important;}
+
+  /* saving indicator */
+  .saving{position:fixed;bottom:1rem;right:1rem;background:#1a1916;color:#fff;font-size:12px;padding:6px 12px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;}
+  .saving.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<div id="loading">⏳ Carregando…</div>
+
+<header>
+  <div class="hdr-row">
+    <div class="logo">📚 Meu Curso</div>
+    <div class="hdr-right">
+      <span class="user-chip" id="user-chip"></span>
+      <span class="streak-chip" id="streak-chip">0 🔥</span>
+      <button class="logout-btn" onclick="logout()">Sair</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="lang-toggle">
+    <button class="lang-btn active-en" id="btn-en" onclick="setLang('en')">🇺🇸 Inglês</button>
+    <button class="lang-btn" id="btn-es" onclick="setLang('es')">🇪🇸 Espanhol</button>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-icon" id="status-icon">📖</div>
+    <div style="flex:1">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div class="status-label">Progresso geral</div>
+          <div class="status-val" id="status-val">Lição 1 de 15</div>
+        </div>
+        <div class="status-pct" id="status-pct">0%</div>
+      </div>
+      <div class="prog-bar"><div id="prog-fill" class="prog-fill-en" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <button class="nav-btn" id="btn-prev" onclick="navigate(-1)">←</button>
+    <div class="nav-info">
+      <div class="nav-lesson-num" id="nav-num">Lição 1</div>
+      <div class="nav-lesson-sub" id="nav-sub">use as setas para navegar</div>
+    </div>
+    <button class="nav-btn" id="btn-next" onclick="navigate(1)">→</button>
+    <button class="nav-btn hidden" id="btn-current" onclick="goToCurrent()">Hoje</button>
+  </div>
+
+  <div class="today-card" id="lesson-card"></div>
+
+  <div class="week-card">
+    <div class="week-label">Esta semana</div>
+    <div class="week-strip" id="week-strip"></div>
+  </div>
+
+  <div class="collapsible">
+    <div class="coll-hdr" onclick="toggleColl('upcoming-body','upcoming-arrow')">
+      <span>Próximas lições</span><span id="upcoming-arrow">▼</span>
+    </div>
+    <div class="coll-body" id="upcoming-body"></div>
+  </div>
+
+  <div class="collapsible">
+    <div class="coll-hdr" onclick="toggleColl('res-body','res-arrow')">
+      <span>Recursos gratuitos</span><span id="res-arrow">▼</span>
+    </div>
+    <div class="coll-body" id="res-body"></div>
+  </div>
+
+  <div class="footer">
+    Progresso salvo na nuvem · Início: 1 jul 2026<br>
+    <small>Lições não concluídas ficam disponíveis — você nunca perde uma aula.</small>
+  </div>
+</div>
+
+<div class="saving" id="saving-indicator">Salvando…</div>
+
+<script>
+// ── CURRICULUM ────────────────────────────────────────────────────────────
+const CURRICULUM = {
+  en:[
+    {level:'A1',topic:'Pronúncia e alfabeto',tasks:[
+      {name:'Aula Kultivi — pronúncia',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+      {name:'Starting Out ep.1 — British Council',type:'listening',url:'https://learnenglish.britishcouncil.org/general-english/video-series/starting-out'},
+      {name:'Praticar: ler o alfabeto em voz alta',type:'prática',url:null},
+    ]},
+    {level:'A1',topic:'Verbo to be — ser/estar',tasks:[
+      {name:'Aula Kultivi — to be',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+      {name:'To be completo — Perfect Grammar',type:'leitura',url:'https://www.perfect-english-grammar.com/verb-to-be.html'},
+      {name:'Exercícios to be',type:'exercício',url:'https://www.perfect-english-grammar.com/grammar-exercises.html'},
+    ]},
+    {level:'A1',topic:'Present Simple — hábitos e rotinas',tasks:[
+      {name:'Aula Kultivi — Present Simple',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+      {name:'Present Simple — Perfect Grammar',type:'leitura',url:'https://www.perfect-english-grammar.com/present-simple.html'},
+      {name:'Exercícios interativos',type:'exercício',url:'https://www.perfect-english-grammar.com/simple-present-exercises.html'},
+    ]},
+    {level:'A1',topic:'Artigos, pronomes e vocabulário',tasks:[
+      {name:'Aula Kultivi — artigos e pronomes',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+      {name:'Artigos a/an/the — British Council',type:'leitura',url:'https://learnenglish.britishcouncil.org/grammar/a1-a2-grammar'},
+      {name:'Exercícios de artigos',type:'exercício',url:'https://www.perfect-english-grammar.com/grammar-exercises.html'},
+    ]},
+    {level:'A1',topic:'Preposições, there is/are e have got',tasks:[
+      {name:'Aula Kultivi — preposições',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+      {name:'Preposições — British Council',type:'leitura',url:'https://learnenglish.britishcouncil.org/grammar/a1-a2-grammar'},
+      {name:'Exercícios there is/are',type:'exercício',url:'https://www.perfect-english-grammar.com/grammar-exercises.html'},
+    ]},
+    {level:'A2',topic:'Present Continuous — ações em andamento',tasks:[
+      {name:'Aula Kultivi — Present Continuous',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+      {name:'Present Continuous — Perfect Grammar',type:'leitura',url:'https://www.perfect-english-grammar.com/present-continuous.html'},
+      {name:'Simple vs. Continuous — exercícios',type:'exercício',url:'https://www.perfect-english-grammar.com/present-simple-or-present-continuous.html'},
+    ]},
+    {level:'A2',topic:'Past Simple — passado concluído',tasks:[
+      {name:'Aula Kultivi — Past Simple',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+      {name:'Past Simple — Perfect Grammar',type:'leitura',url:'https://www.perfect-english-grammar.com/past-simple.html'},
+      {name:'Exercícios Past Simple',type:'exercício',url:'https://www.perfect-english-grammar.com/grammar-exercises.html'},
+    ]},
+    {level:'A2',topic:'Futuro — will e going to',tasks:[
+      {name:'Aula Kultivi — futuro',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+      {name:'Will — Perfect Grammar',type:'leitura',url:'https://www.perfect-english-grammar.com/will-future.html'},
+      {name:'Going to — Perfect Grammar',type:'leitura',url:'https://www.perfect-english-grammar.com/going-to-future.html'},
+    ]},
+    {level:'A2',topic:'Comparativos e superlativos',tasks:[
+      {name:'Aula Kultivi — comparativos',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+      {name:'Comparativos — Perfect Grammar',type:'leitura',url:'https://www.perfect-english-grammar.com/comparatives.html'},
+      {name:'Exercícios comparativos',type:'exercício',url:'https://www.perfect-english-grammar.com/grammar-exercises.html'},
+    ]},
+    {level:'B1',topic:'Present Perfect — experiências e resultados',tasks:[
+      {name:'Aula Kultivi — Present Perfect',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+      {name:'Present Perfect — Perfect Grammar',type:'leitura',url:'https://www.perfect-english-grammar.com/present-perfect.html'},
+      {name:'Already, yet, just — exercícios',type:'exercício',url:'https://www.perfect-english-grammar.com/already-yet-just.html'},
+    ]},
+    {level:'B1',topic:'Modal verbs — possibilidade e obrigação',tasks:[
+      {name:'Aula Kultivi — modais',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+      {name:'Modal verbs — Perfect Grammar',type:'leitura',url:'https://www.perfect-english-grammar.com/modal-verbs.html'},
+      {name:'Must / have to — exercícios',type:'exercício',url:'https://www.perfect-english-grammar.com/must-have-to.html'},
+    ]},
+    {level:'B1',topic:'Condicionais — 0, 1st e 2nd',tasks:[
+      {name:'Aula Kultivi — condicionais',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+      {name:'1st Conditional — Perfect Grammar',type:'leitura',url:'https://www.perfect-english-grammar.com/first-conditional.html'},
+      {name:'2nd Conditional — Perfect Grammar',type:'leitura',url:'https://www.perfect-english-grammar.com/second-conditional.html'},
+    ]},
+    {level:'B2',topic:'Voz passiva e reported speech',tasks:[
+      {name:'Aula Kultivi — voz passiva',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+      {name:'Passive voice — Perfect Grammar',type:'leitura',url:'https://www.perfect-english-grammar.com/passive.html'},
+      {name:'Reported speech — British Council',type:'leitura',url:'https://learnenglish.britishcouncil.org/grammar/b1-b2-grammar'},
+    ]},
+    {level:'B2',topic:'3rd Conditional e relative clauses',tasks:[
+      {name:'Aula Kultivi — B2 avançado',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+      {name:'3rd Conditional — Perfect Grammar',type:'leitura',url:'https://www.perfect-english-grammar.com/third-conditional.html'},
+      {name:'Relative clauses — Perfect Grammar',type:'leitura',url:'https://www.perfect-english-grammar.com/relative-clauses.html'},
+    ]},
+    {level:'B2',topic:'Revisão geral A1→B2',tasks:[
+      {name:'Gramática completa — British Council',type:'leitura',url:'https://learnenglish.britishcouncil.org/grammar/english-grammar-reference'},
+      {name:'Exercícios mistos B2',type:'exercício',url:'https://www.perfect-english-grammar.com/grammar-exercises.html'},
+      {name:'Curso completo — Kultivi',type:'video',url:'https://kultivi.com/cursos/idiomas/ingles'},
+    ]},
+  ],
+  es:[
+    {level:'A1',topic:'Pronúncia e alfabeto espanhol',tasks:[
+      {name:'Aula Kultivi — espanhol iniciantes',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+      {name:'Pronúncia — StudySpanish',type:'leitura',url:'https://studyspanish.com/grammar'},
+      {name:'Praticar sons: ñ, ll, rr, j em voz alta',type:'prática',url:null},
+    ]},
+    {level:'A1',topic:'Ser vs. Estar — a grande distinção',tasks:[
+      {name:'Aula Kultivi — ser vs. estar',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+      {name:'Ser e Estar — StudySpanish',type:'leitura',url:'https://studyspanish.com/grammar'},
+      {name:'Ser vs. Estar — SpanishDict',type:'exercício',url:'https://www.spanishdict.com/guide'},
+    ]},
+    {level:'A1',topic:'Verbos regulares no presente',tasks:[
+      {name:'Aula Kultivi — verbos regulares',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+      {name:'Verbos -AR — StudySpanish',type:'leitura',url:'https://studyspanish.com/verbs/lessons/justar'},
+      {name:'Drills de verbos — StudySpanish',type:'exercício',url:'https://studyspanish.com/verbs'},
+    ]},
+    {level:'A1',topic:'Tú/Usted e irregulares essenciais',tasks:[
+      {name:'Aula Kultivi — irregulares',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+      {name:'Tú vs. Usted — SpanishDict',type:'leitura',url:'https://www.spanishdict.com/guide'},
+      {name:'Drills irregulares — StudySpanish',type:'exercício',url:'https://studyspanish.com/verbs'},
+    ]},
+    {level:'A1',topic:'Verbos reflexivos e vocabulário cotidiano',tasks:[
+      {name:'Aula Kultivi — reflexivos',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+      {name:'Verbos reflexivos — StudySpanish',type:'leitura',url:'https://studyspanish.com/grammar'},
+      {name:'Praticar a rotina diária com reflexivos',type:'prática',url:null},
+    ]},
+    {level:'A2',topic:'Verbos com mudança de raiz',tasks:[
+      {name:'Aula Kultivi — stem-changing',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+      {name:'e→ie e o→ue — StudySpanish',type:'leitura',url:'https://studyspanish.com/grammar/lessons/stemie'},
+      {name:'Drills stem-changing',type:'exercício',url:'https://studyspanish.com/verbs'},
+    ]},
+    {level:'A2',topic:'Pretérito Indefinido',tasks:[
+      {name:'Aula Kultivi — pretérito indefinido',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+      {name:'Pretérito -AR — StudySpanish',type:'leitura',url:'https://studyspanish.com/grammar/lessons/pret1'},
+      {name:'Drills de pretérito',type:'exercício',url:'https://studyspanish.com/verbs'},
+    ]},
+    {level:'A2',topic:'Pretérito Imperfecto',tasks:[
+      {name:'Aula Kultivi — imperfecto',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+      {name:'Imperfecto — StudySpanish',type:'leitura',url:'https://studyspanish.com/grammar'},
+      {name:'Indefinido vs. Imperfecto — SpanishDict',type:'exercício',url:'https://www.spanishdict.com/guide'},
+    ]},
+    {level:'A2',topic:'Futuro simples e ir a + infinitivo',tasks:[
+      {name:'Aula Kultivi — futuro',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+      {name:'Futuro — StudySpanish',type:'leitura',url:'https://studyspanish.com/grammar'},
+      {name:'Ir a + infinitivo — SpanishDict',type:'leitura',url:'https://www.spanishdict.com/guide'},
+    ]},
+    {level:'B1',topic:'Pretérito Perfecto e Pluscuamperfecto',tasks:[
+      {name:'Aula Kultivi — pretérito perfecto',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+      {name:'Pretérito Perfecto — StudySpanish',type:'leitura',url:'https://studyspanish.com/grammar/lessons/presperfect'},
+      {name:'Drills pretérito perfecto',type:'exercício',url:'https://studyspanish.com/verbs'},
+    ]},
+    {level:'B1',topic:'Subjuntivo presente',tasks:[
+      {name:'Aula Kultivi — subjuntivo',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+      {name:'Subjuntivo presente — StudySpanish',type:'leitura',url:'https://studyspanish.com/grammar/lessons/pressubj'},
+      {name:'Quando usar — SpanishDict',type:'exercício',url:'https://www.spanishdict.com/guide'},
+    ]},
+    {level:'B1',topic:'Por vs. Para',tasks:[
+      {name:'Aula Kultivi — por vs. para',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+      {name:'Por vs. Para — SpanishDict',type:'leitura',url:'https://www.spanishdict.com/guide'},
+      {name:'Drills por/para',type:'exercício',url:'https://studyspanish.com/verbs'},
+    ]},
+    {level:'B2',topic:'Subjuntivo Imperfecto e hipóteses',tasks:[
+      {name:'Aula Kultivi — subj. imperfecto',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+      {name:'Subjuntivo Imperfecto — StudySpanish',type:'leitura',url:'https://studyspanish.com/grammar'},
+      {name:'Si cláusulas — SpanishDict',type:'exercício',url:'https://www.spanishdict.com/guide'},
+    ]},
+    {level:'B2',topic:'Voz passiva e estilo indireto',tasks:[
+      {name:'Aula Kultivi — gramática avançada',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+      {name:'Passiva — StudySpanish',type:'leitura',url:'https://studyspanish.com/grammar'},
+      {name:'Exercícios avançados',type:'exercício',url:'https://studyspanish.com/verbs'},
+    ]},
+    {level:'B2',topic:'Revisão geral A1→B2',tasks:[
+      {name:'Gramática completa — StudySpanish',type:'leitura',url:'https://studyspanish.com/grammar'},
+      {name:'Drills todos os tempos',type:'exercício',url:'https://studyspanish.com/verbs'},
+      {name:'Curso avançado — Kultivi',type:'video',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+    ]},
+  ],
+};
+
+const RESOURCES = {
+  en:[
+    {name:'Kultivi — Inglês gratuito',desc:'Curso completo com certificado',url:'https://kultivi.com/cursos/idiomas/ingles'},
+    {name:'British Council A1–A2',desc:'Gramática interativa por nível',url:'https://learnenglish.britishcouncil.org/grammar/a1-a2-grammar'},
+    {name:'British Council B1–B2',desc:'Gramática intermediária/avançada',url:'https://learnenglish.britishcouncil.org/grammar/b1-b2-grammar'},
+    {name:'Perfect English Grammar',desc:'Exercícios por tópico',url:'https://www.perfect-english-grammar.com/grammar-exercises.html'},
+    {name:'BBC Learning English',desc:'Vídeos e podcasts',url:'https://www.bbc.co.uk/learningenglish'},
+    {name:'Quizlet',desc:'Flashcards de vocabulário',url:'https://quizlet.com'},
+  ],
+  es:[
+    {name:'Kultivi — Espanhol gratuito',desc:'Curso completo com certificado',url:'https://kultivi.com/cursos/idiomas/espanhol'},
+    {name:'StudySpanish — Gramática',desc:'Lições e drills de verbos',url:'https://studyspanish.com/grammar'},
+    {name:'StudySpanish — Verbos',desc:'Conjugações e drills interativos',url:'https://studyspanish.com/verbs'},
+    {name:'SpanishDict Guides',desc:'Guias por tópico',url:'https://www.spanishdict.com/guide'},
+    {name:'Quizlet',desc:'Flashcards de vocabulário',url:'https://quizlet.com'},
+    {name:'Duolingo',desc:'Prática diária de aquecimento',url:'https://www.duolingo.com'},
+  ],
+};
+
+const TYPE_ICON = {video:'▶',leitura:'📖',exercício:'✏️',listening:'🎧',prática:'🗣️'};
+const WDAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+let lang = 'en';
+let viewingIdx = null;
+let progress = {en:{tasks:{},studied:{}},es:{tasks:{},studied:{}}};
+let currentUser = null;
+let saveTimer = null;
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+(async function init() {
+  try {
+    const r = await fetch('/api/auth/me');
+    if (!r.ok) { window.location.href = '/'; return; }
+    currentUser = await r.json();
+    document.getElementById('user-chip').textContent = currentUser.name;
+
+    const pr = await fetch('/api/progress');
+    if (pr.ok) progress = await pr.json();
+    if (!progress.en) progress.en = {tasks:{},studied:{}};
+    if (!progress.es) progress.es = {tasks:{},studied:{}};
+
+    document.getElementById('loading').style.display = 'none';
+    render();
+  } catch { window.location.href = '/'; }
+})();
+
+// ── SAVE (debounced, 1.5s) ─────────────────────────────────────────────────
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  const ind = document.getElementById('saving-indicator');
+  ind.classList.add('show');
+  saveTimer = setTimeout(async () => {
+    try {
+      await fetch('/api/progress', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(progress)
+      });
+    } catch {}
+    ind.classList.remove('show');
+  }, 1500);
+}
+
+// ── AUTH ───────────────────────────────────────────────────────────────────
+async function logout() {
+  await fetch('/api/auth/logout', {method:'POST'});
+  window.location.href = '/';
+}
+
+// ── LOGIC ──────────────────────────────────────────────────────────────────
+function isLessonDone(l, idx) {
+  const tasks = (progress[l].tasks || {})[idx] || {};
+  return CURRICULUM[l][idx].tasks.every((_, i) => tasks[i]);
+}
+
+function currentLessonIdx(l) {
+  const lessons = CURRICULUM[l];
+  for (let i = 0; i < lessons.length; i++) {
+    if (!isLessonDone(l, i)) return i;
+  }
+  return lessons.length - 1;
+}
+
+function getViewIdx() {
+  if (viewingIdx === null) return currentLessonIdx(lang);
+  return Math.max(0, Math.min(viewingIdx, CURRICULUM[lang].length - 1));
+}
+
+function isViewingCurrent() {
+  return viewingIdx === null || viewingIdx === currentLessonIdx(lang);
+}
+
+function fmtDate(d) {
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function getStreak() {
+  const studied = progress[lang].studied || {};
+  let streak = 0;
+  const today = new Date();
+  for (let i = 0; i < 90; i++) {
+    const d = new Date(today); d.setDate(d.getDate()-i);
+    if (studied[fmtDate(d)]) streak++;
+    else if (i > 0) break;
+  }
+  return streak;
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────────────
+function render() {
+  document.getElementById('streak-chip').textContent = getStreak() + ' 🔥';
+  renderProgress();
+  renderNav();
+  renderLessonCard();
+  renderWeekStrip();
+  renderUpcoming();
+  renderResources();
+}
+
+function renderProgress() {
+  const lessons = CURRICULUM[lang];
+  const done = lessons.filter((_, i) => isLessonDone(lang, i)).length;
+  const pct  = Math.round(done / lessons.length * 100);
+  const cur  = currentLessonIdx(lang);
+  document.getElementById('status-icon').textContent = pct === 100 ? '🏆' : '📖';
+  document.getElementById('status-val').textContent  = pct === 100 ? 'Curso concluído!' : `Lição ${cur+1} de ${lessons.length}`;
+  document.getElementById('status-pct').textContent  = pct + '%';
+  const fill = document.getElementById('prog-fill');
+  fill.className = `prog-fill-${lang}`;
+  fill.style.width = pct + '%';
+}
+
+function renderNav() {
+  const idx    = getViewIdx();
+  const total  = CURRICULUM[lang].length;
+  const curIdx = currentLessonIdx(lang);
+  document.getElementById('nav-num').textContent = `Lição ${idx+1} de ${total}`;
+  document.getElementById('nav-sub').textContent =
+    isLessonDone(lang,idx) ? '✓ Concluída' :
+    idx < curIdx            ? '⚠ Não concluída' :
+    idx === curIdx          ? 'Sua lição atual' : 'Lição futura';
+  document.getElementById('btn-prev').disabled = idx === 0;
+  document.getElementById('btn-next').disabled = idx === total-1;
+  const btnCur = document.getElementById('btn-current');
+  if (!isViewingCurrent()) {
+    btnCur.classList.remove('hidden');
+    btnCur.className = `nav-btn nav-current-${lang}`;
+    btnCur.textContent = `Ir para lição ${curIdx+1}`;
+  } else {
+    btnCur.classList.add('hidden');
+  }
+}
+
+function renderLessonCard() {
+  const idx    = getViewIdx();
+  const lesson = CURRICULUM[lang][idx];
+  const tasks  = (progress[lang].tasks || {})[idx] || {};
+  const done   = lesson.tasks.every((_,i) => tasks[i]);
+  const l      = lang;
+  const curIdx = currentLessonIdx(l);
+  const isPast = idx < curIdx && !done;
+
+  let html = `<div class="today-hdr">
+    <div class="today-eyebrow">${isPast ? '⚠ Lição não concluída' : idx===curIdx ? 'Sua lição atual' : done ? '✓ Concluída' : 'Lição futura'}</div>
+    <div class="today-title">${lesson.topic}</div>
+    <div class="today-meta">
+      <span class="level-badge level-${l}">${lesson.level}</span>
+      <span>${lesson.tasks.filter((_,i)=>tasks[i]).length}/${lesson.tasks.length} tarefas feitas</span>
+    </div></div>`;
+
+  if (done) {
+    html += `<div class="all-done"><div class="emoji">🎉</div><p>Lição concluída! Use as setas para navegar.</p></div>`;
+  } else {
+    html += `<div class="tasks-list">`;
+    lesson.tasks.forEach((task, i) => {
+      const td = !!tasks[i];
+      html += `<div class="task-row" onclick="toggleTask(${idx},${i})">
+        <div class="task-check ${td?'done-'+l:''}">${td?'✓':''}</div>
+        <div class="task-info">
+          <div class="task-name ${td?'struck':''}">${task.name}</div>
+          <div class="task-type">${TYPE_ICON[task.type]||'·'} ${task.type}</div>
+        </div>
+        ${task.url ? `<a class="open-link link-${l}" href="${task.url}" target="_blank" onclick="event.stopPropagation()">Abrir ↗</a>` : ''}
+      </div>`;
+    });
+    html += `</div>`;
+  }
+  document.getElementById('lesson-card').innerHTML = html;
+}
+
+function renderWeekStrip() {
+  const today = new Date();
+  const dow = today.getDay();
+  const mon = new Date(today);
+  mon.setDate(today.getDate() - (dow===0?6:dow-1));
+  let html = '';
+  const studied = progress[lang].studied || {};
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(mon); d.setDate(mon.getDate()+i);
+    const k = fmtDate(d);
+    const isToday = k === fmtDate(today);
+    const isDone  = !!studied[k];
+    const isPast  = d < today && !isToday;
+    const isWknd  = d.getDay()===0||d.getDay()===6;
+    let cls = 'wday';
+    if (isDone)               cls += ` studied-${lang}`;
+    else if (isToday)         cls += ` today-${lang}`;
+    else if (isPast&&!isWknd) cls += ' skipped';
+    html += `<div class="${cls}">
+      <div class="wday-name">${WDAYS[d.getDay()]}</div>
+      <div class="wday-num">${isDone?'✓':d.getDate()}</div>
+    </div>`;
+  }
+  document.getElementById('week-strip').innerHTML = html;
+}
+
+function renderUpcoming() {
+  const lessons = CURRICULUM[lang];
+  const curIdx  = currentLessonIdx(lang);
+  let html = '';
+  let count = 0;
+  for (let i = curIdx; i < lessons.length && count < 8; i++) {
+    if (isLessonDone(lang, i)) continue;
+    html += `<div class="upcoming-item" onclick="jumpTo(${i})">
+      <div class="upc-num">Lição ${i+1}</div>
+      <div class="upc-name">${lessons[i].topic}</div>
+      <span class="level-badge level-${lang}">${lessons[i].level}</span>
+    </div>`;
+    count++;
+  }
+  document.getElementById('upcoming-body').innerHTML =
+    html || `<div style="padding:1rem;font-size:13px;color:var(--muted)">Todas as lições concluídas! 🏆</div>`;
+}
+
+function renderResources() {
+  document.getElementById('res-body').innerHTML = RESOURCES[lang].map(r => `
+    <div class="res-item">
+      <div><div class="res-name">${r.name}</div><div class="res-desc">${r.desc}</div></div>
+      <a class="res-btn link-${lang}" href="${r.url}" target="_blank">Abrir ↗</a>
+    </div>`).join('');
+}
+
+// ── ACTIONS ────────────────────────────────────────────────────────────────
+function toggleTask(lessonIdx, taskIdx) {
+  if (!progress[lang].tasks) progress[lang].tasks = {};
+  if (!progress[lang].tasks[lessonIdx]) progress[lang].tasks[lessonIdx] = {};
+  progress[lang].tasks[lessonIdx][taskIdx] = !progress[lang].tasks[lessonIdx][taskIdx];
+  if (progress[lang].tasks[lessonIdx][taskIdx]) {
+    if (!progress[lang].studied) progress[lang].studied = {};
+    progress[lang].studied[fmtDate(new Date())] = true;
+  }
+  scheduleSave();
+  render();
+}
+
+function navigate(dir) {
+  viewingIdx = Math.max(0, Math.min(getViewIdx()+dir, CURRICULUM[lang].length-1));
+  render();
+}
+
+function goToCurrent() { viewingIdx = null; render(); }
+
+function jumpTo(idx) {
+  viewingIdx = idx;
+  document.getElementById('lesson-card').scrollIntoView({behavior:'smooth',block:'start'});
+  render();
+}
+
+function setLang(l) {
+  lang = l; viewingIdx = null;
+  document.getElementById('btn-en').className = 'lang-btn'+(l==='en'?' active-en':'');
+  document.getElementById('btn-es').className = 'lang-btn'+(l==='es'?' active-es':'');
+  render();
+}
+
+function toggleColl(bodyId, arrowId) {
+  const el = document.getElementById(bodyId);
+  el.classList.toggle('open');
+  document.getElementById(arrowId).textContent = el.classList.contains('open') ? '▲' : '▼';
+}
+</script>
+</body>
+</html>
